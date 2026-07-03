@@ -1,0 +1,70 @@
+print macro arg
+    mov dx, OFFSET arg
+    mov ah, 09h
+    int 21h
+endm
+
+data segment
+    msg1 db 0Dh,0Ah, "Enter the string: $"
+    msg2 db 0Dh,0Ah, "The sorted string: $"
+    a    db 20 dup(?) ;---buffer for input
+data ends
+
+code segment
+assume cs:code, ds:data
+
+start:
+    mov ax, data
+    mov ds, ax
+
+    print msg1
+    mov di, OFFSET a
+    call read
+
+    print msg2
+    mov si, OFFSET a
+    call sort
+
+    print a
+
+    mov ah, 4Ch
+    int 21h
+
+read PROC ;---reads characters into buffer at DI, terminates on Enter
+    r1:
+        mov ah, 01h
+        int 21h           ;---read single character ASCII into AL
+        cmp al, 0Dh        ;---is it Enter? If yes, jump to r2. Otherwise, store it and jump to r1
+        je r2
+        mov [di], al       ;---store char
+        inc di
+        jmp r1
+    r2:
+        mov al, '$'
+        mov [di], al       ;---terminate string with '$'
+        ret
+read ENDP
+
+sort PROC ;---simple ascending sort until '$'
+lop0:
+    mov di, si ;---inner loop start at current position (set DI = current character position (SI))
+lop1: ;---inner loop begins
+    inc di  ;---move to next character
+    mov al, [di] ;---load next character into AL
+    cmp al, '$' ;---check if end reached
+    je t1 ;---if yes, jump to t1
+    cmp al, [si] ;---otherwise, compare current pair of characters
+    jg lop1 ;---if al > [si] then no swap else swap them
+    xchg al, [si] ;---swap [si] and [di]
+    mov [di], al
+    jmp lop1
+t1:
+    inc si
+    mov al, [si]
+    cmp al, '$'
+    jnz lop0
+    ret
+sort ENDP
+
+code ends
+end start

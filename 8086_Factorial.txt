@@ -1,0 +1,12 @@
+MOV CL, [2000]
+MOV AX, 0001H    ; Use AX for full 16-bit multiplication
+MOV BL, 01H
+
+FACT:
+MUL BL           ; AX = AX * BL
+INC BL
+DEC CL
+JNZ FACT
+
+MOV [2001], AX   ; Store 16-bit result (low byte at 2001H, high byte at 2002H)
+HLT

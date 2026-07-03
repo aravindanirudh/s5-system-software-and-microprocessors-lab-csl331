@@ -1,0 +1,78 @@
+data segment
+    prompt1 db 'Enter 1st 4-bit number (0-9): $'
+    prompt2 db 0Ah, 0Dh, 'Enter 2nd 4-bit number (0-9): $' ;---CRLF or Carriage Return (0Dh) and Line Feed (0Ah) should be in reversed order actually
+    result_msg db 0Ah, 0Dh, 'The sum is: $'
+    num1 db ?
+    num2 db ?
+    sum db ?
+    tens db ?
+    ones db ?
+data ends
+code segment
+assume cs:code, ds:data
+
+    main proc ;---main proc and proc endp are MASM procedure delimiters. end main (at bottom) means program entry is main
+    mov ax, data ;---loads the segment base address of data into DS, so data labels like prompt1 can be accessed via DS:offset as in DS:DX
+    mov ds, ax ;---direct loading of data into ds not possible so ax is used
+
+    ;----- Prompt for first number -----
+    lea dx, prompt1 ;---puts the offset (address) of prompt1 into DX (DX points to the string)
+    mov ah, 09h ;---DOS interrupt 21h service 09h: print string at DS:DX until $ encountered
+    int 21h
+
+    mov ah, 01h ;---DOS service 01h reads ASCII byte into AL
+    int 21h
+    sub al, 30h ;---ASCII to number
+    mov num1, al
+
+    ;----- Prompt for second number -----
+    lea dx, prompt2
+    mov ah, 09h
+    int 21h
+
+    mov ah, 01h ;---Read second digit
+    int 21h
+    sub al, 30h ;---ASCII to number
+    mov num2, al
+
+    ;----- Add the two numbers -----
+    mov al, num1
+    add al, num2
+    mov sum, al
+
+    ;----- Convert to tens and ones -----
+    mov ah, 0 ;---Clear AH before division
+    mov bl, 10 ;---Divisor is 10
+    div bl ;---AL = AL / BL (quotient in AL - tens), AH = AL % BL (remainder in AH - ones)
+    mov tens, al
+    mov ones, ah
+
+    ;----- Print result message -----
+    lea dx, result_msg
+    mov ah, 09h
+    int 21h
+
+    ;----- Print tens digit if non-zero -----
+    mov al, tens
+    cmp al, 0
+    je print_ones ;---Skip if tens digit is 0
+
+    add al, 30h ;---Convert to ASCII
+    mov dl, al ;---DOS function 02h prints a single character from DL
+    mov ah, 02h
+    int 21h
+
+    print_ones:
+    mov al, ones
+    add al, 30h ;---Convert to ASCII
+    mov dl, al ;---DOS function 02h prints a single character from DL
+    mov ah, 02h 
+    int 21h
+
+    ;----- Exit -----
+    mov ah, 4Ch ;---DOS function 4Ch terminates the program and returns control to DOS
+    int 21h
+    main endp
+
+    code ends
+    end main
